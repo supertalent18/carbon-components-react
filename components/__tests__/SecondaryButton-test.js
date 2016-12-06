@@ -15,16 +15,17 @@ describe('SecondaryButton', () => {
       expect(wrapper.find('.child').length).toBe(2);
       expect(wrapper.find('svg').length).toBe(0);
     });
-
-    it('Has the expected classes', () => {
-      expect(wrapper.hasClass('bx--btn--secondary')).toEqual(true);
+    it('Renders wrapper as expected', () => {
+      expect(wrapper.length).toBe(1);
     });
-
+    it('Has the expected kind set to "secondary"', () => {
+      expect(wrapper.props().kind).toEqual('secondary');
+    });
+    it('Has the expected small property set to true', () => {
+      expect(wrapper.props().small).toEqual(true);
+    });
     it('Should add extra classes that are passed via className', () => {
       expect(wrapper.hasClass('extra-class')).toEqual(true);
-    });
-    it('Should add classes for small that are passed via className', () => {
-      expect(wrapper.hasClass('bx--btn--sm')).toEqual(true);
     });
 
     describe('Renders icon buttons', () => {
