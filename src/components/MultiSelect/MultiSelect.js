@@ -5,9 +5,14 @@ import Downshift from 'downshift';
 import ListBox from '../ListBox';
 import Checkbox from '../Checkbox';
 import Selection from '../../internal/Selection';
+import { sortingPropTypes } from './MultiSelectPropTypes';
+import { defaultItemToString } from './tools/itemToString';
+import { defaultSortItems, defaultCompareItems } from './tools/sorting';
 
 export default class MultiSelect extends React.Component {
   static propTypes = {
+    ...sortingPropTypes,
+
     /**
      * Disable the control
      */
@@ -33,23 +38,32 @@ export default class MultiSelect extends React.Component {
     itemToString: PropTypes.func,
 
     /**
-     * `onChange` is a utility for this controlled component to communicate to a
-     * consuming component what kind of internal state changes are occuring.
-     */
-    onChange: PropTypes.func,
-
-    /**
      * Generic `label` that will be used as the textual representation of what
      * this field is for
      */
     label: PropTypes.node.isRequired,
+
+    /**
+     * Specify the locale of the control. Used for the default `compareItems`
+     * used for sorting the list of items in the control.
+     */
+    locale: PropTypes.string,
+
+    /**
+     * `onChange` is a utility for this controlled component to communicate to a
+     * consuming component what kind of internal state changes are occuring.
+     */
+    onChange: PropTypes.func,
   };
 
   static defaultProps = {
+    compareItems: defaultCompareItems,
     disabled: false,
-    type: 'default',
-    itemToString: item => (item ? item.label : ''),
+    locale: 'en',
+    itemToString: defaultItemToString,
     initialSelectedItems: [],
+    sortItems: defaultSortItems,
+    type: 'default',
   };
 
   constructor(props) {
@@ -110,6 +124,8 @@ export default class MultiSelect extends React.Component {
       type,
       disabled,
       initialSelectedItems,
+      sortItems,
+      compareItems,
     } = this.props;
     const className = cx('bx--multi-select', containerClassName);
     return (
@@ -151,29 +167,32 @@ export default class MultiSelect extends React.Component {
                 </ListBox.Field>
                 {isOpen && (
                   <ListBox.Menu>
-                    {items
-                      .sort(sortSelectedItems(selectedItems, itemToString))
-                      .map((item, index) => {
-                        const itemProps = getItemProps({ item });
-                        const itemText = itemToString(item);
-                        const isChecked = selectedItem.indexOf(item) !== -1;
-                        return (
-                          <ListBox.MenuItem
-                            key={itemProps.id}
-                            isActive={selectedItem.indexOf(item) !== -1}
-                            isHighlighted={highlightedIndex === index}
-                            {...itemProps}>
-                            <Checkbox
-                              id={itemProps.id}
-                              name={itemText}
-                              checked={isChecked}
-                              readOnly={true}
-                              tabIndex="-1"
-                              labelText={itemText}
-                            />
-                          </ListBox.MenuItem>
-                        );
-                      })}
+                    {sortItems(items, {
+                      selectedItems,
+                      itemToString,
+                      compareItems,
+                      locale: 'en',
+                    }).map((item, index) => {
+                      const itemProps = getItemProps({ item });
+                      const itemText = itemToString(item);
+                      const isChecked = selectedItem.indexOf(item) !== -1;
+                      return (
+                        <ListBox.MenuItem
+                          key={itemProps.id}
+                          isActive={selectedItem.indexOf(item) !== -1}
+                          isHighlighted={highlightedIndex === index}
+                          {...itemProps}>
+                          <Checkbox
+                            id={itemProps.id}
+                            name={itemText}
+                            checked={isChecked}
+                            readOnly={true}
+                            tabIndex="-1"
+                            labelText={itemText}
+                          />
+                        </ListBox.MenuItem>
+                      );
+                    })}
                   </ListBox.Menu>
                 )}
               </ListBox>
@@ -184,21 +203,3 @@ export default class MultiSelect extends React.Component {
     );
   }
 }
-
-const sortSelectedItems = (selectedItems, itemToString) => (itemA, itemB) => {
-  const hasItemA = selectedItems.includes(itemA);
-  const hasItemB = selectedItems.includes(itemB);
-
-  // Prefer whichever item is in the `selectedItems` array first
-  if (hasItemA && !hasItemB) {
-    return -1;
-  }
-
-  if (hasItemB && !hasItemA) {
-    return 1;
-  }
-
-  // Otherwise, we either have two selected items, or two un-selected items, so
-  // we just do a string comparison to see which comes first.
-  return itemToString(itemA).localeCompare(itemToString(itemB));
-};
